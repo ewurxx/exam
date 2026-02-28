@@ -1,0 +1,101 @@
+import requests
+from bs4 import BeautifulSoup
+import tkinter as tk
+from tkinter import messagebox
+
+
+class Parser:
+    def search_word(self, url, word):
+        try:
+
+            if not url.startswith("http"):
+                url = "https://" + url
+
+            headers = {
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            }
+
+            response = requests.get(url, headers=headers, timeout=10)
+            response.raise_for_status()
+
+            response.encoding = response.apparent_encoding
+
+            soup = BeautifulSoup(response.text, "html.parser")
+            text = soup.get_text().lower()
+
+            return text.count(word.lower())
+
+        except requests.exceptions.RequestException:
+            return -1
+
+
+class Database:
+    def __init__(self):
+        self.history = []
+
+    def save(self, url, word, count):
+        self.history.append((url, word, count))
+
+    def get_all(self):
+        return self.history
+
+
+class Interface:
+    def __init__(self):
+        self.parser = Parser()
+        self.db = Database()
+
+        self.root = tk.Tk()
+        self.root.title("Міні Пошукова Система")
+        self.root.geometry("400x300")
+
+        tk.Label(self.root, text="Введи сайт (example.com):").pack()
+        self.url_entry = tk.Entry(self.root, width=40)
+        self.url_entry.pack()
+
+        tk.Label(self.root, text="Введи слово:").pack()
+        self.word_entry = tk.Entry(self.root, width=40)
+        self.word_entry.pack()
+
+        tk.Button(self.root, text="Шукати", command=self.search).pack(pady=10)
+
+        self.result_label = tk.Label(self.root, text="")
+        self.result_label.pack()
+
+        tk.Button(self.root, text="Показати історію", command=self.show_history).pack(pady=5)
+
+    def search(self):
+        url = self.url_entry.get().strip()
+        word = self.word_entry.get().strip()
+
+        if not url or not word:
+            messagebox.showwarning("Увага", "Заповніть всі поля")
+            return
+
+        count = self.parser.search_word(url, word)
+
+        if count == -1:
+            messagebox.showerror("Помилка", "Не вдалося відкрити сайт або сайт блокує запит!")
+        else:
+            self.result_label.config(text=f"Знайдено {count} разів")
+            self.db.save(url, word, count)
+
+    def show_history(self):
+        history = self.db.get_all()
+
+        if not history:
+            messagebox.showinfo("Історія", "Історія порожня")
+            return
+
+        text = ""
+        for url, word, count in history:
+            text += f"{url} | {word} — {count}\n"
+
+        messagebox.showinfo("Історія", text)
+
+    def run(self):
+        self.root.mainloop()
+
+
+def run():
+... (залишилося 6 рядків)
